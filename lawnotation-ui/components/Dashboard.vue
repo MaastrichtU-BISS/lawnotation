@@ -104,9 +104,9 @@
             {{ data.status === "done" ? "Done" : "Pending" }}
           </template>
         </Column>
-        <Column field="difficulty_rating" header="Confidence">
+        <Column field="confidence_rating" header="Confidence">
           <template #body="{ data }">
-            {{ data.difficulty_rating ? `${data.difficulty_rating}-star` : "Unrated" }}
+            {{ data.confidence_rating ? `${data.confidence_rating}-star` : "Unrated" }}
           </template>
         </Column>
       </DataTable>
@@ -130,7 +130,7 @@ type DashboardAssignment = {
   id: number;
   annotator_id: string | null;
   status: string;
-  difficulty_rating: number;
+  confidence_rating: number;
   annotator: { id: string; email: string } | null;
   document: { id: number; name: string } | null;
   task: { id: number; name: string } | null;
@@ -230,7 +230,7 @@ const chartDifficultyOptions = ref({
         openDetails(
           `Assignments confidence: ${["Unrated", "1-star", "2-stars", "3-stars", "4-stars", "5-stars"][config.dataPointIndex]}`,
           editorAssignments.value.filter(
-            (assignment) => assignment.difficulty_rating === config.dataPointIndex,
+            (assignment) => assignment.confidence_rating === config.dataPointIndex,
           ),
         );
       },

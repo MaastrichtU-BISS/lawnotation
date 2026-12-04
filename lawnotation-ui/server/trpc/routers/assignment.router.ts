@@ -468,21 +468,21 @@ export const assignmentRouter = router({
       let query = ctx.supabase
         .from("assignments")
         .select(
-          "id,annotator_id,status,difficulty_rating,document:documents(id,name),task:tasks(id,name)"
+          "id,annotator_id,status,confidence_rating,document:documents(id,name),task:tasks(id,name)"
         );
 
       if (input === "annotator") {
         query = ctx.supabase
           .from("assignments")
           .select(
-            "id,annotator_id,status,difficulty_rating,document:documents(id,name),task:tasks(id,name,project:projects(id,name))"
+            "id,annotator_id,status,confidence_rating,document:documents(id,name),task:tasks(id,name,project:projects(id,name))"
           )
           .eq("annotator_id", ctx.user.id);
       } else {
         query = ctx.supabase
           .from("assignments")
           .select(
-            "id,annotator_id,status,difficulty_rating,document:documents(id,name),task:tasks!inner(id,name,project:projects!inner(id,name,editor_id))"
+            "id,annotator_id,status,confidence_rating,document:documents(id,name),task:tasks!inner(id,name,project:projects!inner(id,name,editor_id))"
           )
           .eq("tasks.projects.editor_id", ctx.user.id);
       }
