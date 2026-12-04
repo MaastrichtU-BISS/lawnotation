@@ -104,7 +104,7 @@
       <p>
         We do not sell, trade, or otherwise transfer your email address to outside
         parties. We may, however, share your email address with a trusted third-party
-        service provider (Mailtrap) with whom we have signed a Data Processing Agreement
+        service provider (Lettermint) with whom we have signed a Data Processing Agreement
         (DPA) to help us with email delivery services.
       </p>
       <p>
