@@ -71,20 +71,5 @@
     "word-extractor": "^1.0.4",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^3.22.4"
-  },
-  "pnpm": {
-    "overrides": {
-      "d3-color@<3.1.0": ">=3.1.0",
-      "@babel/runtime@<7.26.10": ">=7.26.10",
-      "nodemailer@<7.0.7": ">=7.0.7",
-      "nodemailer@<=7.0.10": ">=7.0.11"
-    },
-    "onlyBuiltDependencies": [
-      "@parcel/watcher",
-      "canvas",
-      "cypress",
-      "esbuild",
-      "supabase"
-    ]
   }
 }
