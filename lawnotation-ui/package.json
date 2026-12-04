@@ -1,10 +1,7 @@
 {
   "name": "nuxt-app",
   "private": true,
-  "packageManager": "pnpm@9.15.9",
-  "engines": {
-    "node": ">=22.13.0"
-  },
+  "packageManager": "pnpm@12.26.0",
   "scripts": {
     "build": "nuxt build",
     "cypress": "npx cypress open",

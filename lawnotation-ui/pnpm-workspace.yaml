@@ -1,0 +1,12 @@
+packages: []
+allowBuilds:
+  '@parcel/watcher': true
+  core-js: true
+  cypress: false
+  esbuild: true
+  supabase: true
+permissions:
+  '@trpc/client':
+    skills: true
+  '@trpc/server':
+    skills: true
