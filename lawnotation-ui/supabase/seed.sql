@@ -159,7 +159,7 @@ values
   (4, 'Wizard of Oz Document Tag', 'Assign a ZSTC label to the Wizard of Oz quotation.', 3, 2, 'document', 'Choose the strongest matching ZSTC label.');
 
 insert into public.assignments
-  (id, annotator_id, task_id, document_id, status, seq_pos, difficulty_rating, annotator_number, origin)
+  (id, annotator_id, task_id, document_id, status, seq_pos, confidence_rating, annotator_number, origin)
 values
   (1, '24a9b347-2170-41d4-a0e8-6078a9a0bef1', 1, 1, 'done', 1, 2, 1, 'manual'),
   (2, '24a9b347-2170-41d4-a0e8-6078a9a0bef1', 1, 1, 'done', 2, 3, 2, 'manual'),
@@ -217,7 +217,7 @@ values
   (14, 'Dashboard Task 13', 'Seeded task for dashboard filtering.', 13, 1, 'word', 'Review the seeded dashboard document.');
 
 insert into public.assignments
-  (id, annotator_id, task_id, document_id, status, seq_pos, difficulty_rating, annotator_number, origin)
+  (id, annotator_id, task_id, document_id, status, seq_pos, confidence_rating, annotator_number, origin)
 values
   (13, '24a9b347-2170-41d4-a0e8-6078a9a0bef1', 5, 5, 'pending', 1, 0, 1, 'manual'),
   (14, '24a9b347-2170-41d4-a0e8-6078a9a0bef1', 6, 6, 'pending', 1, 0, 1, 'manual'),
