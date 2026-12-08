@@ -1,13 +1,17 @@
 import { test, expect } from "@playwright/test";
 import path from "node:path";
 
-test("Annotator creates a project and annotates a word", async ({ browser }) => {
+test("Editor creates a project and annotator annotates a word", async ({ browser }) => {
   test.setTimeout(240000);
 
-  const context = await browser.newContext({
+  const editorContext = await browser.newContext({
+    storageState: path.join(__dirname, "..", "playwright", ".auth", "editor.json"),
+  });
+  const annotatorContext = await browser.newContext({
     storageState: path.join(__dirname, "..", "playwright", ".auth", "annotator.json"),
   });
-  const page = await context.newPage();
+  const page = await editorContext.newPage();
+  const annotatorPage = await annotatorContext.newPage();
   try {
     await page.goto("/", { waitUntil: "domcontentloaded", timeout: 30000 });
     await expect(page.getByTestId("projects-link")).toBeVisible({
@@ -125,12 +129,12 @@ test("Annotator creates a project and annotates a word", async ({ browser }) => 
       labelsetName,
     );
 
-    const textLevel = taskDialog.getByRole("button", {
-      name: /^text$/i,
+    const spanLevel = taskDialog.getByRole("button", {
+      name: /^span$/i,
       exact: true,
     });
-    await textLevel.click();
-    await expect(textLevel).toHaveAttribute("aria-pressed", "true");
+    await spanLevel.click();
+    await expect(spanLevel).toHaveAttribute("aria-pressed", "true");
 
     const wordGranularity = taskDialog.getByRole("button", {
       name: /^word$/i,
@@ -161,36 +165,39 @@ test("Annotator creates a project and annotates a word", async ({ browser }) => 
       taskRow.getByTestId("view-task-link").click(),
     ]);
 
-    const addMyself = page.getByText("Add myself", { exact: true });
-    await expect(addMyself).toBeVisible({ timeout: 15000 });
-    await addMyself.click();
-    await Promise.all([
-      page.waitForResponse(
-        (response) =>
-          response.url().includes("assignment.createMany") &&
-          response.status() === 200,
-      ),
-      page.getByTestId("create-assignments").click(),
-    ]);
+    const annotatorEmails = page.getByTestId("annotator-emails");
+    await expect(annotatorEmails).toBeVisible({ timeout: 15000 });
+    await annotatorEmails.fill("annotator@example.com");
+    await annotatorEmails.press("Enter");
+    const assignUserResponse = page.waitForResponse((response) =>
+      response.url().includes("assignment.assignUserToTask"),
+    );
+    await page.getByTestId("create-assignments").click();
+    const assignUserResult = await assignUserResponse;
+    expect(assignUserResult.status(), await assignUserResult.text()).toBe(200);
+    await expect(page.getByText("Assignments successfully created")).toBeVisible({
+      timeout: 30000,
+    });
 
-    await page.getByTestId("assigned-tasks-menu-item").click();
-    const assignedTaskRow = page
+    await annotatorPage.goto("/");
+    await annotatorPage.getByTestId("assigned-tasks-menu-item").click();
+    const assignedTaskRow = annotatorPage
       .getByRole("row")
       .filter({ hasText: taskName })
       .first();
     await expect(assignedTaskRow).toBeVisible({ timeout: 30000 });
     await Promise.all([
-      page.waitForURL(/\/tasks\/\d+\/?$/, { timeout: 30000 }),
+      annotatorPage.waitForURL(/\/tasks\/\d+\/?$/, { timeout: 30000 }),
       assignedTaskRow.getByTestId("view-task-link").click(),
     ]);
 
-    const annotateNext = page.getByTestId("annotate-next-assignment-button");
+    const annotateNext = annotatorPage.getByTestId("annotate-next-assignment-button");
     await expect(annotateNext).toBeVisible({ timeout: 30000 });
     await Promise.all([
-      page.waitForURL(/\/annotate\/\d+\/?/, { timeout: 30000 }),
+      annotatorPage.waitForURL(/\/annotate\/\d+\/?/, { timeout: 30000 }),
       annotateNext.click(),
     ]);
-    const documentText = page.locator(".lak-annotator .document__text").first();
+    const documentText = annotatorPage.locator(".lak-annotator .document__text").first();
     await expect(documentText).toBeVisible({ timeout: 30000 });
     await documentText.scrollIntoViewIfNeeded();
     const targetWord = (await documentText.textContent())?.match(/[A-Za-z0-9]+/)?.[0];
@@ -198,7 +205,7 @@ test("Annotator creates a project and annotates a word", async ({ browser }) => 
       throw new Error("The assigned document does not contain selectable text");
     }
 
-    const labelOption = page.getByText(labelName, { exact: true });
+    const labelOption = annotatorPage.getByText(labelName, { exact: true });
     await expect(labelOption).toBeVisible();
     await labelOption.click();
 
@@ -223,18 +230,18 @@ test("Annotator creates a project and annotates a word", async ({ browser }) => 
     if (!wordPosition) {
       throw new Error(`Could not find "${targetWord}" in the document text`);
     }
-    await page.mouse.dblclick(wordPosition.x, wordPosition.y);
+    await annotatorPage.mouse.dblclick(wordPosition.x, wordPosition.y);
 
     await expect(
       documentText.locator("mark").filter({ hasText: targetWord }),
     ).toBeVisible();
-    const annotationRow = page
-      .locator(".lak-annotator")
-      .getByRole("listitem")
+    const annotationRow = annotatorPage
+      .locator(".lak-annotator li.region")
       .filter({ hasText: labelName })
       .filter({ hasText: targetWord });
     await expect(annotationRow).toBeVisible();
   } finally {
-    await context.close();
+    if (!annotatorPage.isClosed()) await annotatorContext.close();
+    if (!page.isClosed()) await editorContext.close();
   }
 });

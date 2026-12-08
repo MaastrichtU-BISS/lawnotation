@@ -9,17 +9,20 @@ async function ensureLoggedIn(page: Page) {
     .waitFor({ state: "visible" });
 }
 
-async function waitForNoAssignments(page: Page) {
-  await expect
-    .poll(
-      async () => {
-        await page.reload();
-        await page.getByTestId("assigned-tasks-menu-item").click();
-        return page.getByText("Showing 0 of 0").isVisible();
-      },
-      { intervals: [500, 1000, 2000], timeout: 30000 },
-    )
-    .toBe(true);
+async function expectTaskAssignment(page: Page, taskName: string) {
+  await page.reload();
+  await page.getByTestId("assigned-tasks-menu-item").click();
+  await expect(
+    page.getByRole("row").filter({ hasText: taskName }).first(),
+  ).toBeVisible();
+}
+
+async function expectTaskAssignmentRemoved(page: Page, taskName: string) {
+  await page.reload();
+  await page.getByTestId("assigned-tasks-menu-item").click();
+  await expect(
+    page.getByRole("row").filter({ hasText: taskName }),
+  ).toHaveCount(0);
 }
 
 test("Editor creates project, task, uploads document and assigns task", async ({
@@ -31,11 +34,6 @@ test("Editor creates project, task, uploads document and assigns task", async ({
   });
   const annotatorPage = await annotatorContext.newPage();
   await ensureLoggedIn(annotatorPage);
-
-  // Annotator assert if there are no assignments
-  await annotatorPage.getByTestId("assigned-tasks-menu-item").waitFor();
-  await annotatorPage.getByTestId("assigned-tasks-menu-item").click();
-  await waitForNoAssignments(annotatorPage);
 
   // Editor creates a project
   const editorContext = await browser.newContext({
@@ -110,7 +108,7 @@ test("Editor creates project, task, uploads document and assigns task", async ({
   await editorPage.getByTestId("task-description").fill("Test discription");
   await editorPage.getByTestId("select-labelset").click();
   await editorPage.getByText("Seeded labelset").click();
-  await editorPage.getByRole("button", { name: "Text" }).click();
+  await editorPage.getByRole("button", { name: /^span$/i }).click();
   await editorPage.getByRole("button", { name: "Word" }).click();
 
   await editorPage.getByTestId("create-tasks").click();
@@ -160,13 +158,13 @@ test("Editor creates project, task, uploads document and assigns task", async ({
   // Now click "Add myself" to add your own email
   await editorPage.getByText("Add myself").click();
   
-  // Wait for network request to complete instead of relying on ephemeral toast
-  await Promise.all([
-    editorPage.waitForResponse(response => 
-      response.url().includes('/api/') && response.status() === 200
-    ),
-    editorPage.getByTestId("create-assignments").click(),
-  ]);
+  const assignUserResponse = editorPage.waitForResponse((response) =>
+    response.url().includes("assignment.assignUserToTask"),
+  );
+  await editorPage.getByTestId("create-assignments").click();
+  expect((await assignUserResponse).status()).toBe(200);
+
+  await expectTaskAssignment(annotatorPage, taskName);
 
   // Editor deletes project
   await editorPage.getByTestId("projects-link").click();
@@ -177,7 +175,7 @@ test("Editor creates project, task, uploads document and assigns task", async ({
     .getByRole("alert")
     .getByText("Items succesfully removed")
     .waitFor();
-  await waitForNoAssignments(annotatorPage);
+  await expectTaskAssignmentRemoved(annotatorPage, taskName);
 });
 
 test("Editor creates project, task, uploads documents , assigns task and deletes one document. Annotator should still be able to annotate all remaining assignments.", async ({
@@ -190,11 +188,6 @@ test("Editor creates project, task, uploads documents , assigns task and deletes
   });
   const annotatorPage = await annotatorContext.newPage();
   await ensureLoggedIn(annotatorPage);
-
-  // Annotator assert if there are no assignments
-  await annotatorPage.getByTestId("assigned-tasks-menu-item").waitFor();
-  await annotatorPage.getByTestId("assigned-tasks-menu-item").click();
-  await waitForNoAssignments(annotatorPage);
 
   // Editor context
   const editorContext = await browser.newContext({
@@ -322,7 +315,7 @@ test("Editor creates project, task, uploads documents , assigns task and deletes
   await editorPage.getByTestId("task-description").fill("Test discription");
   await editorPage.getByTestId("select-labelset").click();
   await editorPage.getByText("Seeded labelset").click();
-  await editorPage.getByRole("button", { name: "Text" }).click();
+  await editorPage.getByRole("button", { name: /^span$/i }).click();
   await editorPage.getByRole("button", { name: "Word" }).click();
   await editorPage.getByTestId("create-tasks").click();
   await expect(
@@ -361,18 +354,21 @@ test("Editor creates project, task, uploads documents , assigns task and deletes
   await inputEmail.fill("annotator@example.com");
   await inputEmail.press("Enter");
   await editorPage.getByText("Add myself").click();
-  await Promise.all([
-    editorPage.waitForResponse(response => 
-      response.url().includes('/api/') && response.status() === 200
-    ),
-    editorPage.getByTestId("create-assignments").click(),
-  ]);
+  const assignUserResponse = editorPage.waitForResponse((response) =>
+    response.url().includes("assignment.assignUserToTask"),
+  );
+  await editorPage.getByTestId("create-assignments").click();
+  expect((await assignUserResponse).status()).toBe(200);
 
   // Annotator verifies assignment
   await annotatorPage.reload();
   await annotatorPage.getByTestId("assigned-tasks-menu-item").click();
-  await expect(annotatorPage.getByText("Showing 1 - 1 of 1")).toBeVisible();
-  await annotatorPage.getByTestId("view-task-link").click();
+  const assignedTaskRow = annotatorPage
+    .getByRole("row")
+    .filter({ hasText: taskName })
+    .first();
+  await expect(assignedTaskRow).toBeVisible();
+  await assignedTaskRow.getByTestId("view-task-link").click();
   await annotatorPage.waitForURL(/\/tasks\/\d+(?:\/)?/, {
     timeout: 30000,
   });
