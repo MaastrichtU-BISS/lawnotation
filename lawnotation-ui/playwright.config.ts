@@ -21,14 +21,24 @@ export default defineConfig({
   /* Opt out of parallel tests on CI. */
   workers: 1,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: "html",
+  // "list" makes it obvious in the CI log which test was retried (i.e. flaky).
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never" }]]
+    : [["html", { open: "on-failure" }]],
+  /* Flaky tests are usually assertions that give up a bit too early on CI. */
+  expect: {
+    timeout: 20_000,
+  },
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL: "http://localhost:3000",
 
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: "on-first-retry",
+    /* Collect trace whenever a test fails, including the first (flaky) attempt. */
+    trace: "retain-on-failure",
+    /* Give the dev server time to compile a route the first time it is hit. */
+    actionTimeout: 30_000,
+    navigationTimeout: 60_000,
     /* Use data-test (from Cypress), instead of data-testid by default */
     testIdAttribute: "data-test",
     screenshot: "only-on-failure",

@@ -10,5 +10,6 @@ setup('Reset database', ({ }) => {
         console.log(`DB reset successful`);
     } catch (error) {
         console.error(`DB reset failed`, error);
+        throw error;
     }
 });
