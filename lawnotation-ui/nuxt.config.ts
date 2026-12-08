@@ -99,6 +99,14 @@ export default defineNuxtConfig({
         preset: customPreset,
         options: {
           darkModeSelector: false || "none",
+          // Put PrimeVue's styles in a cascade layer between Tailwind's base
+          // and utilities (see assets/css/tailwind.css), so utility classes
+          // such as text-xs always override PrimeVue's component styles,
+          // whatever order the stylesheets are injected in.
+          cssLayer: {
+            name: "primevue",
+            order: "tailwind-base, primevue, tailwind-utilities",
+          },
         },
       },
     },

@@ -1,0 +1,15 @@
+/*
+ * Picked up automatically by @nuxtjs/tailwindcss.
+ * The layer order puts PrimeVue's styles (cssLayer in nuxt.config.ts)
+ * between Tailwind's preflight and its utilities.
+ */
+@layer tailwind-base, primevue, tailwind-utilities;
+
+@layer tailwind-base {
+  @tailwind base;
+}
+
+@layer tailwind-utilities {
+  @tailwind components;
+  @tailwind utilities;
+}
